@@ -1,0 +1,76 @@
+name: Build PCXDashboard IPA
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Xcode Projesi Oluştur ve Derle
+        run: |
+          mkdir -p PCXDashboard.xcodeproj
+          brew install xcodegen
+
+          cat << 'EOF' > project.yml
+          name: PCXDashboard
+          options:
+            bundleIdPrefix: com.alpmotor
+          targets:
+            PCXDashboard:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - path: .
+                  includes:
+                    - ContentView.swift
+              info:
+                path: Info.plist
+                properties:
+                  NSLocalNetworkUsageDescription: "SM3 Pro cihazından canlı motor verilerini okumak için yerel ağ erişimi gerekiyor."
+                  UILaunchScreen: {}
+                  CFBundleDisplayName: "PCX Telemetri"
+          EOF
+
+          cat << 'EOF' > PCXDashboardApp.swift
+          import SwiftUI
+          @main
+          struct PCXDashboardApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      ContentView()
+                  }
+              }
+          }
+          EOF
+
+          xcodegen generate
+
+          xcodebuild -project PCXDashboard.xcodeproj \
+            -scheme PCXDashboard \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            BUILD_DIR=build \
+            build
+
+      - name: IPA Paketle
+        run: |
+          mkdir -p Payload
+          cp -r build/Release-iphoneos/PCXDashboard.app Payload/
+          zip -r PCXDashboard.ipa Payload
+
+      - name: IPA Dosyasını Yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCXDashboard-IPA
+          path: PCXDashboard.ipa

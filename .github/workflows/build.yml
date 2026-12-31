@@ -15,29 +15,7 @@ jobs:
 
       - name: Xcode Projesi Oluştur ve Derle
         run: |
-          mkdir -p PCXDashboard.xcodeproj
           brew install xcodegen
-
-          cat << 'EOF' > project.yml
-          name: PCXDashboard
-          options:
-            bundleIdPrefix: com.alpmotor
-          targets:
-            PCXDashboard:
-              type: application
-              platform: iOS
-              deploymentTarget: "16.0"
-              sources:
-                - path: .
-                  includes:
-                    - ContentView.swift
-              info:
-                path: Info.plist
-                properties:
-                  NSLocalNetworkUsageDescription: "SM3 Pro cihazından canlı motor verilerini okumak için yerel ağ erişimi gerekiyor."
-                  UILaunchScreen: {}
-                  CFBundleDisplayName: "PCX Telemetri"
-          EOF
 
           cat << 'EOF' > PCXDashboardApp.swift
           import SwiftUI
@@ -51,6 +29,29 @@ jobs:
           }
           EOF
 
+          cat << 'EOF' > project.yml
+          name: PCXDashboard
+          options:
+            bundleIdPrefix: com.alpmotor
+          targets:
+            PCXDashboard:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - path: .
+                  includes:
+                    - "*.swift"
+              info:
+                path: Info.plist
+                properties:
+                  NSLocalNetworkUsageDescription: "SM3 Pro cihazından canlı motor verilerini okumak için yerel ağ erişimi gerekiyor."
+                  UILaunchScreen: {}
+                  CFBundleDisplayName: "PCX Telemetri"
+                  CFBundleShortVersionString: "1.0"
+                  CFBundleVersion: "1"
+          EOF
+
           xcodegen generate
 
           xcodebuild -project PCXDashboard.xcodeproj \
@@ -61,7 +62,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             BUILD_DIR=build \
-            build
+            clean build
 
       - name: IPA Paketle
         run: |
